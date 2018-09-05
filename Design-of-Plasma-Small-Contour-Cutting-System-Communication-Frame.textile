@@ -58,7 +58,8 @@ UByte GetDigitalInputs2();
 UByte GetWarningCode();
 // 获取参数 数字信号 (HiFocus 280i, 360i, 440i from Version 3.00 otherwise 0)
 UByte GetDigitalSignals();
-
+</pre>
+<pre>
 // 设置切割电流参考值
 bool SetReferenceValueOfCuttingCurrent(UInt16);
 // 设置拐角电流lowering百分比
@@ -77,7 +78,8 @@ bool SetDigitalSignals(UByte);
 //    CNC的工艺等级
 //    气体测试gas test
 //    拐角信号corner
-
+</pre>
+<pre>
 // 获取数字输入1
 //     arc Current  ：cutting current flowing
 //     main arc     ：current relay for main arc has switched（1 -> yes）
@@ -91,7 +93,8 @@ bool SetDigitalSignals(UByte);
 //     module 2   ：current relay for module 2 has switched （1 -> yes）
 //     信号POWERMODUL_On是否有效（1 -> yes）
 //     UWP模式是否被激活（1 -> yes）
-
+</pre>
+<pre>
 // 获取数字输入2
 //     喷嘴距离是否正在被监控 （0 -> yes）
 //     是否选择二级气体模式   （1 -> yes）
@@ -138,7 +141,8 @@ UInt16 GetReferenceValueOfCuttingPressure();
 UInt16 GetStatusCode();
 // 获取参数 错误代码
 UInt16 GetErrorCode();
-
+</pre>
+<pre>
 // 设置参数 气体代码
 bool SetGasCodeHex(UInt16);
 // 设置参数 PG1气体百分比的参考值
