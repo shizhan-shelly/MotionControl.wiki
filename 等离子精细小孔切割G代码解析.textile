@@ -1,0 +1,58 @@
+h1=. 精细等离子切割G代码解析
+
+h2. 一、针对已经完成套料的精细切割小孔G代码处理
+
+# G59代码--根据参数遍历精细小孔数据库，得出调高器的参数、等离子电源的参数，将其发送。
+## V5xxx 用于选择数据库切割表的某一行数据。如果查无此行，提示“无效工艺”。
+## V6xxx 用于加载切割表一行数据之后，重写该切割段落的等离子相关参数，但不改数据库。只在需重写当前选择的行数据中相关参数时才出现，否则可以不出现。
+# G43代码--用于指定不同轮廓的割缝值（数据库中查询所得）。
+# F指令--用于指定每一段轨迹的速度：外轮廓、非小孔的内轮廓、小孔内轮廓（引入线段、孔段、过烧段）。
+
+以海宝为例：
+G59 V5xxx Fxx
+# Torch Type
+# Material Type
+# Specific Material (optional)
+# Process Current
+# Plasma/Shield Gases
+# Material Thickness
+# Cutting Surface
+# Water Muffler (for some older plasma supplies)
+
+G59 V6xxx Fxx
+# Plasma 1
+## V600 Plasma 1 Set Arc Voltage 10 to 300 volts F132
+## V601 Plasma 1 Pierce Time 0 to 9 seconds F0.5
+## V602 Plasma 1 Pierce Height Factor 50 to 400 % F200
+## V603 Plasma 1 Cut Height 0 to 1 in. (0 to 25.4 mm) F0.13 (inch)
+## V604 Plasma 1 Transfer Height Factor 50 to 400% F200
+## V605 Plasma 1 Cut Height Delay 0 to 5 seconds F2.00
+## V606 Plasma 1 Kerf Detect Reacquire Time (Sensor THC only) 0 to 10 seconds F3.00
+## V607 Plasma 1 Mode Select F1 = Manual F2 = Auto F2
+## V608 Plasma 1 Arc Current Amperage depends on plasma system
+## V613 Plasma 1 AVC Delay 0 to 10 seconds F2.25
+# Plasma 2
+## V625 Plasma 2 Set Arc Voltage 10 to 300 volts F250.00
+## V626 Plasma 2 Pierce Time 0 to 9 seconds F8.50
+## V627 Plasma 2 Pierce Height Factor 50 to 400 % F200.00
+## V628 Plasma 2 Cut Height 0 to 1 in. (0 to 25.4 mm) F0.75
+## V629 Plasma 2 Transfer Height Factor 50 to 400 % F200.50
+## V630 Plasma 2 Cut Height Delay 0 to 5 seconds F2.00
+## V631 Plasma 2 Kerf Detect Reacquire Time (Sensor THC only) 0 to 10 seconds F5.25
+## V632 Plasma 2 Mode Select F1 = Manual F2 = Auto F2
+## V633 Plasma 2 Arc Current Depends on plasma system
+## V638 Plasma 2 AVC Delay 0 to 10 seconds F2.25
+# Marker 1
+## V650 Marker 1 Set Arc Voltage 10 to 300 volts F250.00
+## V652 Marker 1 Start Height Factor 50 to 400 % F200.00
+## V653 Marker 1 Mark Height 0 to 1 in. (0 to 25.4mm) F0.75
+## V657 Marker 1 Mode Select F1 = Manual F2 = Auto F2
+## V658 Marker 1 Arc Current Amperage depends on plasma system
+## V663 Marker 1 AVC Delay 0 to 10 seconds F2.25
+# Marker 2
+## V675 Marker 2 Set Arc Voltage 10 to 300 volts F250.00
+## V677 Marker 2 Start Height Factor 50 to 400 % F200.00
+## V678 Marker 2 Mark Height 0 to 1 in. (0 to 25.4 mm) F0.75
+## V682 Marker 2 Mode Select F1 = Manual F2 = Auto F2
+## V683 Marker 2 Arc Current Amperage depends on plasma system
+## V688 Marker 2 AVC Delay 0 to 10 seconds F2.25
