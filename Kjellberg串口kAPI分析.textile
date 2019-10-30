@@ -1,0 +1,562 @@
+h1. Serial Interface kPSP - kAPI programming guide
+
+{{TOC}}
+
+h2. 一、等离子电源PlasmaPowerSource
+
+等离子电源的接口访问大体分为两种，发送请求和命令。
+
+h3. 1，Messages and Data structures（information）
+
+* kj_p_ps_device_request       请求获取设备信息
+
+<pre>
+  // Generate the question for the information of the device.
+  KJ_STATUS kj_p_ps_device_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size);
+</pre>
+
+该question的应答的协议数据结构如下：
+|_.content        |_.value                       |
+| direction       | KJ_DIRECTION_RESPONSE        |
+| device address  | device_address               |
+| main protocol   | KJ_P_MAIN_PROTOCOL_PS_DEVICE |
+| value list      | 数据结构列表1                |
+
+数据结构列表1
+|_.memory area |_.content    |_.data type |_.remark      |
+| values[0]    | device type | UInt16     | 参考枚举类型 |
+| values[1]    | version     | UInt16     |              |
+
+* kj_p_ps_parameter_request    请求获取等离子电源的相关参数
+
+<pre>
+  // Generate the question for the parameters.
+  KJ_STATUS kj_p_ps_parameter_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size);
+
+</pre>
+
+该question的应答的协议数据结构如下：
+|_.content       |_.value                          |
+| direction      | KJ_DIRECTION_RESPONSE           |
+| device address | device_address                  |
+| main protocol  | KJ_P_MAIN_PROTOCOL_PS_PARAMETER |
+| value list     | 数据结构列表2                   |
+
+数据结构列表2
+|_.memory area |_.content                        |_.data type |_.remark                                                  |
+| values[0]    | actual value cutting current    | UInt16     | 1 = 1 A                                                  |
+| values[1]    | actual value cutting voltage    | UInt16     | 1 = 1 V                                                  |
+| values[2]    | reference value cutting current | UInt16     | 1 = 1 A                                                  |
+| values[3]    | reference value corner current  | UInt16     | 1 = 1 A                                                  |
+| values[4]    | time pre flow gas               | UByte      | 1 = 100 ms (If PowerModul HiFocus 600i then 0)           |
+| values[5]    | time post flow gas              | UByte      | 1 = 100 ms (If PowerModul HiFocus 600i then 0)           |
+| values[6]    | time up slope                   | UByte      | 1 = 10 ms                                                |
+| values[7]    | time down slope                 | UByte      | 1 = 10 ms                                                |
+| values[8]    | status code                     | UByte      |                                                          |
+| values[9]    | last error code                 | UInt16     |                                                          |
+| values[10]   | time of cuts                    | UInt16     | 1 = 1 s                                                  |
+| values[11]   | number of cuts                  | UInt16     |                                                          |
+| values[12]   | number of arc interruptions     | UInt16     |                                                          |
+| values[13]   | digital inputs 1                | UByte      |                                                          |
+| values[14]   | digital inputs 2                | UByte      |                                                          |
+| values[15]   | warning code                    | UByte      | (HiFocus 280i, 360i, 440i otherwise 0)                   |
+| values[16]   | digital signals                 | UByte      | (HiFocus 280i, 360i, 440i from Version 3.00 otherwise 0) |
+
+h3. 2，Messages and Data structures（remote）
+
+* kj_p_ps_extern_long_request 设置远端模式remote mode并且发送参数。(long)
+
+<pre>
+  // Generate the command to set the remote mode and sending of parameters(long).
+  KJ_STATUS kj_p_ps_extern_long_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size,
+      unsigned short values[]);
+
+</pre>
+
+发送该命令时附加的参数列表：
+|_.memory area |_.content                        |_.data type |_.remark    |
+| values[0]    | reference value cutting current | UInt16     | 1 = 1 A    |
+| values[1]    | lowering of corner current      | UByte      | 1 = 1 %    |
+| values[2]    | time pre flow gas               | UByte      | 1 = 100 ms |
+| values[3]    | time post flow gas              | UByte      | 1 = 100 ms |
+| values[4]    | time up slope                   | UByte      | 1 = 10 ms  |
+| values[5]    | time down slope                 | UByte      | 1 = 10 ms  |
+| values[6]    | digital signals                 | UByte      |            |
+
+该command的应答的协议数据结构如下：
+|_.content       |_.value                            |
+| direction      | KJ_DIRECTION_RESPONSE             |
+| device address | device_address                    |
+| main protocol  | KJ_P_MAIN_PROTOCOL_PS_EXTERN_LONG |
+
+* kj_p_ps_extern_short_request 设置远端模式remote mode并且发送参数。(short)
+
+<pre>
+  // Generate the command to set the remote mode and sending of parameters (short).
+  KJ_STATUS kj_p_ps_extern_short_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size,
+      unsigned short values[]);
+
+</pre>
+
+发送该命令时附加的参数列表：
+|_.memory area |_.content                        |_.data type |_.remark                                      |
+| values[0]    | reference value cutting current | UInt16     | 1 = 1 A                                      |
+| values[1]    | digital signals                 | UByte      |                                              |
+| values[2]    | lowering of corner current      | UByte      | 1 = 1 % (only Smart Focus otherwise reserve) |
+
+该command的应答的协议数据结构如下：
+|_.content       |_.value                             |
+| direction      | KJ_DIRECTION_RESPONSE              |
+| device address | device_address                     |
+| main protocol  | KJ_P_MAIN_PROTOCOL_PS_EXTERN_SHORT |
+
+* kj_p_ps_remote_off_request 设置结束远端模式remote mode.
+
+<pre>
+  // Generate the command to end the remote mode.
+  KJ_STATUS kj_p_ps_remote_off_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size);
+
+</pre>
+
+该command的应答的协议数据结构如下：
+|_.content       |_.value                             |
+| direction      | KJ_DIRECTION_RESPONSE              |
+| device address | device_address                     |
+| main protocol  | KJ_P_MAIN_PROTOCOL_PS_REMOTE_OFF   |
+
+h3. 3，局部常量和数据类型定义
+
+* Status codes
+等离子电源的状态码 (KJ_KPSP_STATUS_CODE_PS)
+|_.name                                  |_.value |_.meaning|
+| KJ_KPSP_STATUS_CODE_PS_READY           | 0x00   | plasma power source is in the waiting position, waiting for a signal to start a new cutting process. There are no errors that might prevent the starting of the process. |
+| KJ_KPSP_STATUS_CODE_PS_INITIALIZATION  | 0x01   | plasma power source has been switched on. The microprocessor is in the initialization phase and is testing the components in the plasma power source. |
+| KJ_KPSP_STATUS_CODE_PS_PRE_FLOW_GAS    | 0x02   | the cutting process has been started and HF ignition of the arc is about to take place. The ignition gas is flowing. |
+| KJ_KPSP_STATUS_CODE_PS_POST_FLOW_GAS   | 0x03   | the cutting process has been ended and the torch is being cooled by the post-flow gas. |
+| KJ_KPSP_STATUS_CODE_PS_GAS_TEST        | 0x04   | the gas test switch has been operated or the plasma gas control has triggered an automatic gas test. |
+| KJ_KPSP_STATUS_CODE_PS_GAS_CHANGE1     | 0x05   | automatic gas change between different cutting programs. |
+| KJ_KPSP_STATUS_CODE_PS_EXTERNAL_BLOCK2 | 0x06   | plasma power source is locked by an external device. (e. g. ATChanger) |
+| KJ_KPSP_STATUS_CODE_PS_CUT             | 0x08   | the cutting arc is currently lit. |
+| KJ_KPSP_STATUS_CODE_PS_TEST            | 0x0F   | plasma power source is in test mode. The test jumper has been plugged in for test purposes by the service personnel. |
+| KJ_KPSP_STATUS_CODE_PS_ERROR           | 0xFF   | the power source has detected an error. It has stopped cutting and will not allow it to continue until the error is eliminated. |
+
+* Error codes
+等离子电源的错误码(KJ_KPSP_ERROR_CODE_PS)
+注：已经发生的最后一次错误总会显示出来，即使他已经被排除。当开启一个新的切割操作时，最后一次错误就被重置。
+|_.name                       |_.value      |_.meaning |
+| KJ_KPSP_ERROR_CODE_PS_E0    | 0x0000      | 没有错误 |
+| KJ_KPSP_ERROR_CODE_PS_E1..n | 0x0001…0xn | 每一个错误码代表的含义可以在每个相应的等离子电源的操作手册中查找。|
+
+* Warning codes
+等离子电源的报警码(KJ_KPSP_WARNING_CODE_PS)
+注：该报警码是bit-coded的组合码。例如，0x0006: temperature high and volume flow low
+|_.name                      |_.value |_.meaning                  |
+| KJ_KPSP_WARNING_CODE_PS_WO | 0x0000 | no warning                |
+| KJ_KPSP_WARNING_CODE_PS_W1 | 0x0001 | coolant: level low        |
+| KJ_KPSP_WARNING_CODE_PS_W2 | 0x0002 | coolant: temperature high |
+| KJ_KPSP_WARNING_CODE_PS_W4 | 0x0004 | coolant: volume flow low  |
+
+* Digital signals
+支持的等离子电源型号列表如下：
+注：串口的数字信号通过一个“或操作符”链接到他们的机器信号(machine signals)上。
+|_.等离子电源                 |_从哪一个版本开始 |
+| HiFocus 80i                 | 1.00             |
+| HiFocus 100/130             | 1.25             |
+| HiFocus 160i                | 1.14             |
+| HiFocus 161i                | 7.00             |
+| HiFocus 280i                | 2.00             |
+| HiFocus 360i                | 2.00             |
+| HiFocus 440i                | 1.00             |
+| HiFocus 600i                | 10.10            |
+| Smart Focus 130/200/300/400 | 1.00             |
+
+Digital signals HiFocus 100/130
+|_.bit |_.content                 |_.remark                 |_.note    |
+| 0    | reserve technology range |                         |          |
+|/2.1  |/2.technology range       | 0 -> range 1            |/2.note 1 |
+                                  | 1 -> range 2 or range 3            |
+| 2    | reserve technology range |                         |          |
+| 3    | gas test                 | 1 -> yes                | note 2   |
+| 4    | not used                 |                         |          |
+| 5    | corner                   | 1 -> yes                |          |
+| 6    | not used                 |                         |          |
+| 7    | not used                 |                         |          |
+
+Digital signals HiFocus 160i
+|_.bit |_.content                 |_.remark                 |_.note    |
+| 0    | not used                 |                         |          |
+|/2.1  |/2.technology range       | 0 -> range 1            |/2.note 1 |
+                                  | 1 -> range 2 or range 3            |
+| 2    | reserve technology range |                         |          |
+| 3    | gas test                 | 1 -> yes                | note 2   |
+| 4    | not used                 |                         |          |
+| 5    | corner                   | 1 -> yes                |          |
+| 6    | not used                 |                         |          |
+| 7    | not used                 |                         |          |
+
+Digital signals HiFocus 80i/161i/280i/360i/440i/600i and Smart Focus 130/200/300/400
+|_.bit   |_.content                   |_.remark                 |_.note    |
+|/4.0, 1 |/4.technology range of CNC  | 0x00 -> range 1         |/4.note 1 |
+                                      | 0x01 -> range 1                    |
+                                      | 0x10 -> range 2                    |
+                                      | 0x11 -> range 3                    |
+| 2    | reserve technology range     | 1 -> UWP                | HiFocus 280i, 360i, 440i from Version 3.00, Smart Focus 300/400 from Version 1.00 |
+| 3    | gas test                     | 1 -> yes                | note 2   |
+| 4    | not used                     |                         |          |
+| 5    | corner                       | 1 -> yes                |          |
+| 6    | not used                     |                         |          |
+| 7    | not used                     |                         |          |
+
+Note 1
+对于串行控制来说，在等离子电源的前面板上启动技术范围（technology range）必须总是在“1”或者“CNC”的位置上。如果在位置“2”或者“3”上，则选择技术范围2或者技术范围3，无论何种串行信号。通过串口的方式设置成技术范围3是不完全确定。
+
+Note 2
+bit3的数字信号“gas test”可以被用来在主控设备上做气体测试。在做完气体测试之后，必须由主控设备重置该信号。
+当主控设备修改气体的时候，等离子气体箱PGC自动初始化这个“gas test”信号，因此该信号一定不能由主控设备发送。
+
+* Digital inputs
+
+Digital inputs 1 HiFocus 100/130
+|_.bit |_.content        |_.meaning                                     |_.remark  |_.note |
+| 0    | arc current     | cutting current flowing                      | 1 -> yes |       |
+| 1    | main arc        | current relay for main arc has switched      | 1 -> yes |       |
+| 2    | transfer arc    | current relay for transfer arc has switched  | 1 -> yes |       |
+| 3    | pilot arc       | current relay for pilot arc has switched     | 1 -> yes |       |
+| 4    | nozzle distance | nozzle distance < minimum                    | 1 -> yes |       |
+| 5    | Torch_On        | signal "Torch ON" (from CNC or manual torch) | 1 -> yes |       |
+| 6    | RC_Torch_Off    | remote control signal "Torch OFF" is active  | 1 -> yes |       |
+| 7    | RC_Torch_On     | remote control signal "Torch ON" is active   | 1 -> yes |       |
+
+Digital inputs 1 HiFocus 80i/161i
+|_.bit |_.content        |_.meaning                                     |_.remark  |_.note |
+| 0    | arc current     | cutting current flowing                      | 1 -> yes |       |
+| 1    | not used        |                                              |          |       |
+| 2    | module 1        | current relay for module 1 has switched      | 1 -> yes |       |
+| 3    | pilot arc       | current relay for pilot arc has switched     | 1 -> yes |       |
+| 4    | nozzle distance | nozzle distance < minimum                    | 1 -> yes |       |
+| 5    | Torch_On        | signal "Torch ON" (from CNC or manual torch) | 1 -> yes |       |
+| 6    | RC_Torch_Off    | remote control signal "Torch OFF" is active  | 1 -> yes |       |
+| 7    | RC_Torch_On     | remote control signal "Torch ON" is active   | 1 -> yes |       |
+
+Digital inputs 1 HiFocus 160i/280i/360i/440i/600i
+|_.bit |_.content        |_.meaning                                     |_.remark  |_.note |
+| 0    | arc current     | cutting current flowing                      | 1 -> yes |       |
+| 1    | module 2        | current relay for module 2 has switched      | 1 -> yes |       |
+| 2    | module 1        | current relay for module 1 has switched      | 1 -> yes |       |
+| 3    | pilot arc       | current relay for pilot arc has switched     | 1 -> yes |       |
+| 4    | nozzle distance | nozzle distance < minimum                    | 1 -> yes |       |
+| 5    | Torch_On        | signal "Torch ON" (from CNC or manual torch) | 1 -> yes |       |
+| 6    | RC_Torch_Off    | remote control signal "Torch OFF" is active  | 1 -> yes |       |
+| 7    | RC_Torch_On     | remote control signal "Torch ON" is active   | 1 -> yes |       |
+
+Digital inputs 1 PowerModul HiFocus 600i
+|_.bit |_.content        |_.meaning                                     |_.remark  |_.note |
+| 0    | arc current     | cutting current flowing                      | 1 -> yes |       |
+| 1    | not used        |                                              |          |       |
+| 2    | module 1        | current relay for module 1 has switched      | 1 -> yes |       |
+| 3    | not used        |                                              |          |       |
+| 4    | not used        |                                              |          |       |
+| 5    | POWERMODUL_On   | signal "POWERMODUL ON"                       | 1 -> yes |       |
+| 6    | not used        |                                              |          |       |
+| 7    | not used        |                                              |          |       |
+
+Digital inputs 1 Smart Focus 130/200/300/400
+|_.bit |_.content        |_.meaning                                     |_.remark  |_.note |
+| 0    | arc current     | cutting current flowing                      | 1 -> yes |       |
+| 1    | main arc        | current relay for main arc has switched      | 1 -> yes |       |
+| 2    | transfer arc    | current relay for transfer arc has switched  | 1 -> yes |       |
+| 3    | pilot arc       | current relay for pilot arc has switched     | 1 -> yes |       |
+| 4    | UWP             |“UWP” mode is active                        | 1 -> yes |       |
+| 5    | Torch_On        | signal "Torch ON" (from CNC or manual torch) | 1 -> yes |       |
+| 6    | RC_Torch_Off    | remote control signal "Torch OFF" is active  | 1 -> yes |       |
+| 7    | RC_Torch_On     | remote control signal "Torch ON" is active   | 1 -> yes |       |
+
+Digital inputs 2 HiFocus 80i/100/130/160
+|_.bit |_.content        |_.meaning                                      |_.remark                 |_.note |
+| 0    | not used        |                                               |                         ||
+| 1    | nozzle distance monitoring | nozzle distance is being monitored | 0 -> yes                ||
+| 2    | secondary gas              | secondary gas mode is selected     | 1 -> yes                ||
+| 3    | gas test                   | gas test switch has been operated  | 1 -> yes                ||
+|/2.4  |/2.technology range         |/2.selected technology range        | 0 -> range 1            |/2.note 1 |
+                                                                         | 1 -> range 2 or range 3            |
+| 5    | corner                     | "corner" signal is active          | 1 -> yes                ||
+| 6    | RC mode                    | remote control set is plugged in   | 1 -> yes                ||
+| 7    | CNC mode                   | CNC values are accepted serially   | 1 -> yes                ||
+
+Digital inputs 2 HiFocus 161i
+|_.bit |_.content                   |_.meaning                           |_.remark                 |_.note |
+| 0    | pressure test              | pressure test                      | 1 -> yes                ||
+| 1    | nozzle distance monitoring | nozzle distance is being monitored | 0 -> yes                ||
+| 2    | secondary gas              | secondary gas mode is selected     | 1 -> yes                ||
+| 3    | gas test                   | gas test switch has been operated  | 1 -> yes                ||
+|/2.4  |/2.technology range         |/2.selected technology range        | 0 -> range 1            |/2.note 1 |
+                                                                         | 1 -> range 2 or range 3            |
+| 5    | corner                     | "corner" signal is active          | 1 -> yes                ||
+| 6    | RC mode                    | remote control set is plugged in   | 1 -> yes                ||
+| 7    | CNC mode                   | CNC values are accepted serially   | 1 -> yes                ||
+
+Digital inputs 2 HiFocus 280i/360/440i/600i
+|_.bit |_.content                   |_.meaning                           |_.remark                      |_.note|
+|/2.0  |/2.torch                    |/2.selected torch                   | 0 -> PerCut 370.1            |/2.HiFocus 280i, 360i from version 2.08; HiFocus 440i from version 1.01 |
+                                                                         | 1 -> PerCut 370.2/PerCut 450  |
+| 1    | nozzle distance monitoring | nozzle distance is being monitored | 0 -> yes                     ||
+|/2.2  |/2.mix gas mode             |/2.selected gas mode                | 0 -> single gas mode         |/2.|
+                                                                         | 1 -> mix gas mode                |
+| 3    | gas test                   | gas test switch has been operated  | 1 -> yes                     ||
+|/2.4  |/2.technology range         |/2.selected technology range        | 0 -> range 1                 |/2.note 1|
+                                                                         | 1 -> range 2 or range 3                |
+| 5    | corner                     | "corner" signal is active          | 1 -> yes                     ||
+| 6    | RC mode                    | remote control set is plugged in   | 1 -> yes                     ||
+| 7    | CNC mode                   | CNC values are accepted serially   | 1 -> yes                     ||
+
+Digital inputs 2 PowerModul HiFocus 600i
+|_.bit |_.content |_.meaning                  |_.remark  |_.note|
+| 0    | not used |                           |          ||
+| 1    | not used |                           |          ||
+| 2    | not used |                           |          ||
+| 3    | not used |                           |          ||
+| 4    | not used |                           |          ||
+| 5    | corner   | "corner" signal is active | 1 -> yes ||
+| 6    | not used |                           |          ||
+| 7    | not used |                           |          ||
+
+Digital inputs 2 Smart Focus 130/200/300/400
+|_.bit |_.content                   |_.meaning                           |_.remark                 |_.note|
+| 0    | pressure test              | pressure test                      | 1 -> yes                ||
+| 1    | gas change                 | gas change                         | 1 -> yes                ||
+|/2.2  |/2.gas mode                 |/2.gas mode                         | 0 -> single gas mode    |/2.|
+                                                                         | 1 -> mix gas mode        |
+| 3    | gas test                   | gas test switch has been operated  | 1 -> yes                ||
+| 4    | start gas                  | start gas                          | 1 -> yes                ||
+| 5    | corner                     | "corner" signal is active          | 1 -> yes                ||
+| 6    | RC mode                    | remote control set is plugged in   | 1 -> yes                ||
+| 7    | CNC mode                   | CNC values are accepted serially   | 1 -> yes                ||
+
+Note 1
+对于串行控制来说，在等离子电源的前面板上启动技术范围（technology range）必须总是在“CNC”的位置上。如果在位置“2”或者“3”上，则选择技术范围2或者技术范围3，无论何种串行信号。
+
+* Parameter range
+
+h2. 二、等离子气体箱Plasma gas control
+
+等离子气体箱的接口大体分为两种，发送请求和命令。
+
+h3. 1，Messages and Data structures（information）
+
+* kj_p_gc_device_request           请求获取设备信息
+
+<pre>
+  // Generates the question for the information of the device.
+  KJ_STATUS kj_p_gc_device_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size);
+
+</pre>
+
+该question的应答的协议数据结构如下：
+|_.content        |_.value                       |
+| direction       | KJ_DIRECTION_RESPONSE        |
+| device address  | device_address               |
+| main protocol   | KJ_P_MAIN_PROTOCOL_GC_DEVICE |
+| value list      | 数据结构列表1                |
+
+数据结构列表1
+|_.memory area |_.content     |_.data type |_.remark                 |
+| values[0]    | device type  | UInt16     | 参考枚举类型            |
+| values[1]    | year         | UInt16     | year since 2000(0-4095) |
+| values[2]    | month        | UInt16     | month of since january  |
+| values[3]    | day          | UInt16     | day of the month(1-31)  |
+| values[4]    | main version | UInt16     |                         |
+| values[5]    | sub  version | UInt16     |                         |
+
+* kj_p_gc_parameter_request       请求获取等离子气体箱的相关参数
+
+<pre>
+  // Generates the question for the parameters.
+  KJ_STATUS kj_p_gc_parameter_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size);
+
+</pre>
+
+该question的应答的协议数据结构如下：
+|_.content       |_.value                          |
+| direction      | KJ_DIRECTION_RESPONSE           |
+| device address | device_address                  |
+| main protocol  | KJ_P_MAIN_PROTOCOL_GC_PARAMETER |
+| value list     | 数据结构列表2、3                |
+
+数据结构列表2 （气体箱型号为PGC 1, PGC 2(-xxx), PGC 3(-xxx)的参数）
+|_.memory area |_.content                                        |_.data type |_.remark           |
+| values[0]    | gas code hex                                    | UInt16     |                   |
+| values[1]    | reference value scale values plasma gas 1 (PG1) | UInt16     | 1 = 1 scale value |
+| values[2]    | reference value scale values plasma gas 2 (PG2) | UInt16     | 1 = 1 scale value |
+| values[3]    | reference value scale values plasma gas 3 (PG3) | UInt16     | 1 = 1 scale value |
+| values[4]    | reference value scale values swirl gas 1 (WG1)  | UInt16     | 1 = 1 scale value |
+| values[5]    | reference value scale values swirl gas 2 (WG2)  | UInt16     | 1 = 1 scale value |
+| values[6]    | special code hex                                | UInt16     |                   |
+| values[7]    | reference value cutting current                 | UInt16     | 1 = 1 A           |
+| values[8]    | reference value cutting pressure                | UInt16     | 1 = 0.1 bar       |
+| values[9]    | status code                                     | UInt16     |                   |
+| values[10]   | error code                                      | UInt16     |                   |
+
+数据结构列表3 （气体箱型号为PGC-300的参数）
+|_.memory area |_.content                                    |_.data type |_.remark     |
+| values[0]    | gas code hex                                | UInt16     |             |
+| values[1]    | reserve                                     | UInt16     |             |
+| values[2]    | reference value pressure plasma gas 2 (PG2) | UInt16     | 1 = 0.1 bar |
+| values[3]    | reference value pressure plasma gas 3 (PG3) | UInt16     | 1 = 0.1 bar |
+| values[4]    | reference value pressure swirl gas 1 (WG1)  | UInt16     | 1 = 0.1 bar |
+| values[5]    | reference value pressure swirl gas 2 (WG2)  | UInt16     | 1 = 0.1 bar |
+| values[6]    | special code hex                            | UInt16     |             |
+| values[7]    | reference value cutting current             | UInt16     | 1 = 1 A     |
+| values[8]    | reference value cutting pressure            | UInt16     | 1 = 0.1 bar |
+| values[9]    | status code                                 | UInt16     |             |
+| values[10]   | error code                                  | UInt16     |             |
+
+h3. 2，Messages and Data structures（remote）
+
+* kj_p_gc_extern_request   发命令，设置参数
+
+<pre>
+  // Generates the command to set the parameters.
+  KJ_STATUS kj_p_gc_extern_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size,
+      unsigned short values[]);
+
+</pre>
+
+发送该命令时附加的参数列表：
+型号为PGC 1, PGC 2(-xxx), PGC 3(-xxx)的参数
+|_.memory area |_.content                                        |_.data type |_.remark           |
+| values[0]    | gas code hex                                    | UInt16     |                   |
+| values[1]    | reference value scale values plasma gas 1 (PG1) | UInt16     | 1 = 1 scale value |
+| values[2]    | reference value scale values plasma gas 2 (PG2) | UInt16     | 1 = 1 scale value |
+| values[3]    | reference value scale values plasma gas 3 (PG3) | UInt16     | 1 = 1 scale value |
+| values[4]    | reference value scale values swirl gas 1 (WG1)  | UInt16     | 1 = 1 scale value |
+| values[5]    | reference value scale values swirl gas 2 (WG2)  | UInt16     | 1 = 1 scale value |
+| values[6]    | special code hex                                | UInt16     |                   |
+| values[7]    | reference value cutting current                 | UInt16     | 1 = 1 A           |
+| values[8]    | reference value cutting pressure                | UInt16     | 1 = 0.1 bar       |
+
+型号为PGC-300的参数
+|_.memory area |_.content                                    |_.data type |_.remark     |
+| values[0]    | gas code hex                                | UInt16     |             |
+| values[1]    | reserve                                     | UInt16     |             |
+| values[2]    | reference value pressure plasma gas 2 (PG2) | UInt16     | 1 = 0.1 bar |
+| values[3]    | reference value pressure plasma gas 3 (PG3) | UInt16     | 1 = 0.1 bar |
+| values[4]    | reference value pressure swirl gas 1 (WG1)  | UInt16     | 1 = 0.1 bar |
+| values[5]    | reference value pressure swirl gas 2 (WG2)  | UInt16     | 1 = 0.1 bar |
+| values[6]    | special code hex                            | UInt16     |             |
+| values[7]    | reference value cutting current2            | UInt16     | 1 = 1 A     |
+| values[8]    | reference value cutting pressure            | UInt16     | 1 = 0.1 bar |
+
+该command的应答的协议数据结构如下：
+|_.content       |_.value                       |
+| direction      | KJ_DIRECTION_RESPONSE        |
+| device address | device_address               |
+| main protocol  | KJ_P_MAIN_PROTOCOL_GC_EXTERN |
+| value list     | 应答列表                     |
+
+应答列表
+|_.memory area |_.content   |_.data type |_.remark     |
+| values[0]    | error code | UByte      | 见ErrorCode |
+
+* kj_p_gc_extended_dataset_set_request   发命令选择一个数据集合
+
+<pre>
+  // Generates the command to select a data set.
+  KJ_STATUS kj_p_gc_extended_dataset_set_request(KJ_DEVICE_ADDRESS device_address,
+      unsigned char* buffer,
+      unsigned int* size,
+      unsigned short values[]);
+
+</pre>
+
+该command的应答的协议数据结构如下：
+|_.content       |_.value                                    |
+| direction      | KJ_DIRECTION_RESPONSE                     |
+| device address | device_address                            |
+| main protocol  | KJ_P_MAIN_PROTOCOL_GC_EXTENDED            |
+| sub protocol   | KJ_P_SUB_PROTOCOL_GC_EXTENDED_DATASET_SET |
+| value list     | 错误！未找到引用源。                      |
+
+h3. 3，局部常量和数据类型定义
+
+* Status codes
+
+等离子气体箱的状态码(KJ_KPSP_STATUS_CODE_GC)
+|_.name                                   |_.value |_.meaning|
+|/3. KJ_KPSP_STATUS_CODE_GC_GAS_STOP      |/3. 0x0000 | plasma gas control is in the initial state.                     |
+|                                                       plasma gas control is ready for cutting if there are no errors. |
+|                                                       errors in the plasma power source are ignored.                  |
+| KJ_KPSP_STATUS_CODE_GC_INITIALIZATION   | 0xFFFF    | plasma gas control has been switched on but is not yet ready for cutting. |
+| KJ_KPSP_STATUS_CODE_GC_GAS_PURGE_PHASE1 | 0x0004    |/3. gas hoses are filled with gas when the plasma gas control is switched on or the gas combination is being changed. |
+| KJ_KPSP_STATUS_CODE_GC_GAS_PURGE_PHASE2 | 0x0005    |
+| KJ_KPSP_STATUS_CODE_GC_GAS_PURGE_PHASE3 | 0x0006    |
+| KJ_KPSP_STATUS_CODE_GC_GAS_TEST_PHASE1  | 0x0001    |/2. gas test button has been pressed.|
+| KJ_KPSP_STATUS_CODE_GC_GAS_TEST_PHASE2  | 0x0002    |
+| KJ_KPSP_STATUS_CODE_GC_CUT              | 0x0003    | cutting process is currently running or a gas test has been triggered by the plasma power source. |
+
+* Error codes
+
+等离子气体箱的错误码(KJ_KPSP_ERROR_CODE_2_GC)
+注1：如果有若干个错误同时发生，则发送最小的错误码（the smallest error code）。
+|_.name                        |_.value |_.meaning               | PGC1 | PGC 2(-xxx) | PGC 3(-xxx) | PGC 300 |
+| KJ_KPSP_ERROR_CODE_2_GC_E0   | 0x00   | no error (data set ok) | x    | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E1   | 0x01   | 数据长度错误           | x    | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E2   | 0x02   | flash operation error  | x    | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E3   | 0x03   | wrong flash data block selected | x    | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E4   | 0x04   | 若干参数超出其范围（见参数范围章节） | <= 5.02 |           |            |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E5   | 0x05   | gas combination not allowed          | x      | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E6   | 0x06   | set value for PG1 not required | <= 5.02 |           |            |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E7   | 0x07   | set value for PG2 not required | <= 5.02 |           |            |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E8   | 0x08   | set value for PG3 not required | <= 5.02 |           |            |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E9   | 0x09   | set value for WG1 not required | <= 5.02 |           |            |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E10  | 0x0A   | set value for WG2 not required | <= 5.02 |           |            |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E11  | 0x0B   | 等离子气体箱没有做好接受命令的准备（当吹气，气体测试或者切割模式被激活时）|  <= 4.06 |           |            |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E12  | 0x0C   | unknown extension protocol | x    | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E13  | 0x0D   | invalid time stamp for clock setting | x    | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E14  | 0x0E   | received gas combination is not accepted in manual mode (select DB CNC Control in start screen of the PGC) | >= 6.04 | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E22  | 0x16   | reference value too small for PG1 | >= 5.03     | x           | x           |         |
+| KJ_KPSP_ERROR_CODE_2_GC_E23  | 0x17   | reference value too small for PG2 | >= 5.03     | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E24  | 0x18   | reference value too small for PG3 | >= 5.03     | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E25  | 0x19   | reference value too small for WG1 | >= 5.03     | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E26  | 0x1A   | reference value too small for WG2 | >= 5.03     | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E27  | 0x1B   | reference value too small for reference value cutting pressure | >= 5.03     | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E28  | 0x1C   | reference value too small for cutting current   | >= 5.03     | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E32  | 0x26   | reference value too high for PG1 | >= 5.03 | x           | x           |         |
+| KJ_KPSP_ERROR_CODE_2_GC_E33  | 0x27   | reference value too high for PG2 | >= 5.03 | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E34  | 0x28   | reference value too high for PG3 | >= 5.03 | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E35  | 0x29   | reference value too high for WG1 | >= 5.03 | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E36  | 0x2A   | reference value too high for WG2 | >= 5.03 | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E37  | 0x2B   | reference value too high for reference value cutting pressure | >= 5.03 | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E38  | 0x2C   | reference value too high for cutting current | >= 5.03 | x           | x           | x       |
+| KJ_KPSP_ERROR_CODE_2_GC_E250 | 0xFA   | protocol error (e.g. 0x10 is not doubled) | x    | x           | x           |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E251 | 0xFB   | invalid CRC | x    | x           | x           |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E252 | 0xFC   | error in end of hex file | x    | x           | x           |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E253 | 0xFD   | hex file format error | x    | x           | x           |        |
+| KJ_KPSP_ERROR_CODE_2_GC_E255 | 0xFF   | hex file format error | x    | x           | x           |        |
+
+* Parameter range
+被发送的参数必须是在一个允许的范围（针对所有的等离子气体箱）里面：
+** 如果参数是0，则使用默认值。
+** 如果参数小于其允许的最小值，则PGC报告一个错误。
+** 如果参数大于其允许的最大值，则PGC报告一个错误。
+
+h2. 三、枪头转换器ATChanger
+
+h2. 四、冷却器Cooling
+
+h2. 五、报文解析器Analyze
