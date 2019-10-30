@@ -25,7 +25,8 @@ h2. 2. Protocol frame
 * 作为验证的目的，消息的末尾会加上一个字节的CRC-8，或者，两个字节的CRC-16。
 * 最简单的消息是请求question。question的内容就是一个protocol number。如果消息是一个命令command或者一个应答answer的话，将会在 protocol number的后面加上一个相对应的命令序号（command sequence）。如果一个数据元素由多字节组成（short/long），将先传递低字节。 
 
-Table 1: Protocol frame 
+Table 1: Protocol frame
+
 |_.Data element  |_.Format                 |_.Value       |\2=. Explanation                                       |
 | DLE            |/5. unsigned char8       | 0x10         |\2. control character                                  |
 | STX            |                           0x02         |\2. begin of a Kjellberg-Protocol                      |
@@ -65,6 +66,7 @@ h3. 3.2 应答的Protocol number
 ** Second Half byte of the answer = Negation of the second half byte of the question resp. of the command
 
 Table 2: protocol numbers of the 1. /2./3./4. Power Source and of the 1. /2./3./4. Gas Control
+
 |_.Type |_.Protocol- no.question or command of the 1. /2. /3. /4. unit |_.explanation |_.Protocol-no. answer of the 1. /2. /3. /4. unit. |
 |/9.question | 0x01/ 0x02/ 0x03/ 0x04                                 | Question about unit and version of 1./ 2./ 3./ 4. Power Source | 0x0E/ 0x0D/ 0x0C/ 0x0B                         |
 |              0x11/ 0x12/ 0x13/ 0x14                                 | Question about unit and version of 1./ 2./ 3./ 4. Gas Control  | 0x1E/ 0x1D/ 0x1C/ 0x1B                         |
