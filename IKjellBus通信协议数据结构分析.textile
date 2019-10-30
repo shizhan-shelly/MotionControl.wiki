@@ -1,0 +1,581 @@
+h1=. KjellBus Communication Protocol Data Structure Analysis
+
+{{TOC}}
+
+* KjellBus-API 软件界面如图所示：
+!KjellBus-API.png !
+
+h2. 1. Version
+
+属性 *VersionStr* 用于读版本号，例："KjellBus Version 1.0.2"
+
+|_. Property|_. Variable |_. Read |_. Write |
+| VersionStr| string     | x      |         |
+
+h2. 2. RS232
+
+属性 *RS232_Port* 定义各个设备之间串口通信的端口名称。典型值有：‘COM1’‘COM2’‘COM3’...‘COM16’等。
+属性 *RS232_FlowControl* 定义flow control (0 = Hardware, 1 = None, 2 = Custom)。
+属性 *RS232_RS485Converter* 是可选择的，值为一个enum RS485Converter类型。它可以配置用于RS485转换的串口 ，同时属性 *RS232_FlowControl* 变得冗余。
+方法 *RS232_PortOpen* 打开端口并且可以发送和接收数据。
+方法 *RS232_PortClose* 关闭端口。
+
+|_. Property           |_. Variable          |_. Read |_. Write |
+| RS232_Port           | string              | x      | x       |
+| RS232_FlowControl    | unsigned Char       | x      | x       |
+| RS232_RS485Converter | enum RS485Converter | x      | x       |
+
+h2. 3. Cutting Chart
+
+h3. 3.1 Cutting Chart of a file
+
+*@CuttingChart_LoadFromFile(string Filename)@*
+该方法用于从一个PGC数据库文件（'*.FC1', '*.FC2' or '*.FC3'）中加载一个切割图表。
+首先，选择一个RecordNr（该选项对应于切割数据表cutting data中属性为“CuttingChart_SelectRecord”）。接着从cutting chart中选择对应的PGC和PS的参数。最终，可以看见选定的RecordNr所对应的所有参数。
+!CuttingChart_from_File.png!
+
+h3. 3.2 Cutting Chart of a PGC
+
+*@CuttingChart_UseInternCCofPGC(TorchNumber)@*
+该方法根据割枪号得到一个PGC的切割图表，该动作必须连接这个PGC设备。 参数“TorchNumber”的有效值为1-15。
+和上一个方法一样，通过选择Record Number设置“CuttingChart_SelectRecord”属性值，可以显示选定的RecordNr所对应的所有参数。
+!CuttingChart_from_PGC.png!
+
+h3. 3.3. Download Cutting Chart of a PGC
+
+*@CuttingChart_LoadFromPGC(TorchNumber)@*
+该方法Download一个PGC的切割图表，该动作必须连接这个PGC设备。参数“TorchNumber”的有效值为1-15。这个过程需要一段时间，所以事件OnProcess(Percent) 给出整个事件过程的一个进度指示(值从 1到100)。
+和上一个方法一样，通过选择Record Number设置“CuttingChart_SelectRecord”属性值，可以显示选定的RecordNr所对应的所有参数。
+!Download_CuttingChart_from_PGC.png!
+
+h3. 3.4. Reading Cutting Chart
+
+*CuttingChart_Dataset_First*, *CuttingChart_DataSet_Next* and *CuttingChart_DataSet_Eof* are used for reading datasets. 
+*CuttingChart_Dataset_First* and *CuttingChart_DataSet_Next* moves the record. *CuttingChart_DataSet_Eof* indicates the last record.
+
+h3. 3.5 Cutting Data
+
+Table 3.3.: CuttingChart HD (Header Data)
+
+|_. Property                      |_. Variable     |_. Read |_. Write |
+|CuttingChart_HD_DataVersion      | unsigned short | x      |         |
+|CuttingChart_HD_TorchNumber      | unsigned short | x      |         |
+|CuttingChart_HD_PowerSourceStr   | string         | x      |         |
+|CuttingChart_HD_PGVTypeStr       | string         | x      |         |
+|CuttingChart_HD_TorchNameStr     | string         | x      |         |
+|CuttingChart_HD_CuttingMethodStr | string         | x      |         |
+|CuttingChart_HD_DataBlockCode    | unsigned short | x      |         |
+
+Table 3.4.: CuttingChart (Record)
+
+|_. Property                     |_. Variable     |_. Read |_. Write |
+|CuttingChart_SelectRecord       | unsigned short | x      | x       |
+|CuttingChart_RecordNumber       | unsigned short | x      |         |
+|CuttingChart_RTV                | unsigned short | x      |         |
+|CuttingChart_TorchNumber        | unsigned short | x      |         |
+|CuttingChart_MatrerialStr       | string         | x      |         |
+|CuttingChart_Thickness          | unsigned short | x      |         |
+|CuttingChart_CuttingCurrent     | unsigned short | x      |         |
+|CuttingChart_CathodeStr         | string         | x      |         |
+|CuttingChart_GasGuideStr        | string         | x      |         |
+|CuttingChart_NozzleStr          | string         | x      |         |
+|CuttingChart_NozzleCapStr       | string         | x      |         |
+|CuttingChart_SwirlGasCapStr     | string         | x      |         |
+|CuttingChart_ProtectionCapStr   | string         | x      |         |
+|CuttingChart_SpecialPartStr     | string         | x      |         |
+|CuttingChart_GasCode            | unsigned word  | x      |         |
+|CuttingChart_SpecialCode        | unsigned word  | x      |         |
+|CuttingChart_TechnologyRange    | unsigned char  | x      |         |
+|CuttingChart_CommentaryStr      | string         | x      |         |
+|CuttingChart_PG1SetValue        | unsigned short | x      |         |
+|CuttingChart_PG2SetValue        | unsigned short | x      |         |
+|CuttingChart_PG3SetValue        | unsigned short | x      |         |
+|CuttingChart_WG1SetValue        | unsigned short | x      |         |
+|CuttingChart_WG2SetValue        | unsigned short | x      |         |
+|CuttingChart_CuttingPressure    | unsigned short | x      |         |
+|CuttingChart_IgnitionHeight     | unsigned short | x      |         |
+|CuttingChart_CuttingHeight      | unsigned short | x      |         |
+|CuttingChart_PierceHeight       | unsigned short | x      |         |
+|CuttingChart_PierceTime         | unsigned short | x      |         |
+|CuttingChart_CuttingVoltage     | unsigned short | x      |         |
+|CuttingChart_CuttingSpeed       | unsigned short | x      |         |
+|CuttingChart_Kerf               | unsigned short | x      |         |
+|CuttingChart_MarkingRecord      | unsigned short | x      |         |
+|CuttingChart_AdditionalHeight   | unsigned short | x      |         |
+|CuttingChart_UpSlopeMS          | unsigned short | x      |         |
+|CuttingChart_DownSlopeMS        | unsigned short | x      |         |
+|CuttingChart_CoolingTubeStr     | string         | x      |         |
+|CuttingChart_SwirlGasNozzleStr  | string         | x      |         |
+|CuttingChart_IgnitionGasTypeStr | string         | x      |         |
+|CuttingChart_PG1TypeStr         | string         | x      |         |
+|CuttingChart_PG2TypeStr         | string         | x      |         |
+|CuttingChart_PG3TypeStr         | string         | x      |         |
+|CuttingChart_WG1TypeStr         | string         | x      |         |
+|CuttingChart_WG2TypeStr         | string         | x      |         |
+|CuttingChart_Flags              | unsigned char  | x      |         |
+
+h2. 4. Power Source
+
+[[Serial Interface Part2 - Communication with Power Source|Serial Interface Part2 - 与等离子电源之间的通信]]
+
+h3. 4.1 PS_Device
+
+属性 *PS_Device* 定义等离子电源PS的设备号。
+
+|_. Property|_. Variable    |_. Read |_. Write |
+| PS_Device | unsigned char | x      | x       |
+
+h3. 4.2 PS_ReadVersion
+
+*@PS_ReadVersion@*
+* 该方法从PS中获取（query）关于设备的信息，可以读到下表中诸如“PS_RV_..”的属性值。
+* 该方法在任何与PS发生进一步通信之前都必须被调用一次。
+
+|_. Property         |_. Variable     |_. Read |_. Write |
+| PS_RV_Equipment    | unsigned short | x      |         |
+| PS_RV_EquipmentStr | string         | x      |         |
+| PS_RV_Version      | unsigned short | x      |         |
+| PS_RV_VersionStr   | string         | x      |         |
+
+h3. 4.3 PS_ReadParameters
+
+*@PS_ReadParameters@*
+* 该方法读取PS的参数，可以获得下表中诸如'PS_RP_..'的属性值。属性'PS_RP_360_...'仅适用于等离子电源：HiFocus 280i, 360i, 440i。
+
+|_. Property                  |_. Variable     |_. Read |_. Write |
+|PS_RP_Current                | unsigned short | x      |         |
+|PS_RP_Voltage                | unsigned short | x      |         |
+|PS_RP_CurrentSetValue        | unsigned short | x      |         |
+|PS_RP_DigitalSignals         | unsigned char  | x      |         |
+|PS_RP_Reserve1               | unsigned char  | x      |         |
+|PS_RP_CornerCurrentSetValue  | unsigned short | x      |         |
+|PS_RP_PreGasTimeMs           | unsigned short | x      |         |
+|PS_RP_PostGasTimeMs          | unsigned short | x      |         |
+|PS_RP_UpSlopeTimeMs          | unsigned short | x      |         |
+|PS_RP_DownSlopeTimeMs        | unsigned short | x      |         |
+|PS_RP_Condition              | unsigned char  | x      |         |
+|PS_RP_ConditionStr           | string         | x      |         |
+|PS_RP_LastFault              | unsigned short | x      |         |
+|PS_RP_LastFaultStr           | string         | x      |         |
+|PS_RP_CuttingTime            | unsigned short | x      |         |
+|PS_RP_CuttingTimeStr         | string         | x      |         |
+|PS_RP_CuttingNumber          | unsigned short | x      |         |
+|PS_RP_ArcInterruptions       | unsigned short | x      |         |
+|PS_RP_DigitalInputs1         | unsigned char  | x      |         |
+|PS_RP_DigitalInputs2         | unsigned char  | x      |         |
+|PS_RP_Reserve2               | unsigned char  | x      |         |
+|PS_RP_360_CoolantTempCelsius | signed short   | x      |         |
+|PS_RP_360_CoolantFlowRate    | unsigned short | x      |         |
+|PS_RP_360_Warning            | unsigned char  | x      |         |
+|PS_RP_360_WarningStr         | string         | x      |         |
+
+h3. 4.4 PS_TransmitCommand
+
+*@PS_TransmitCommand@*
+* 该方法可以将等离子电源PS的参数用命令'PS_TC_..'的形式传递给等离子电源PS。
+* 使用PS_TransmitCommand方法时，等离子电源PS被设置成CNC模式。
+
+Table 4.4.: PS_TransmitCommand
+
+|_. Property                   |_. Variable     |_. Read |_. Write |
+|PS_TC_CurrentSetValue         | unsigned short | x      | x       |
+|PS_TC_Reserve1                | unsigned short | x      | x       |
+|PS_TC_CornerCurrentSetValue   | unsigned char  | x      | x       |
+|PS_TC_PreGasTimeSetValueMs    | unsigned short | x      | x       |
+|PS_TC_PostGasTimeSetValueMs   | unsigned short | x      | x       |
+|PS_TC_UpSlopeTimeSetValueMs   | unsigned short | x      | x       |
+|PS_TC_DownSlopeTimeSetValueMs | unsigned short | x      | x       |
+|PS_TC_DigitalSignalsSetValue  | unsigned char  | x      | x       |
+|PS_TC_Reserve2                | unsigned char  | x      | x       |
+|PS_TC_Reserve3                | unsigned char  | x      | x       |
+|PS_TC_Reserve4                | unsigned char  | x      | x       |
+
+h3. 4.5 PS_TransmitShortCommand
+
+*@PS_TransmitShortCommand@*
+* 该方法仅传递值'PS_TC_CurrentSetValue'和'PS_TC_DigitalSignalsSetValue'给等离子电源。
+* 使用PS_TransmitShortCommand方法时，等离子电源PS被设置成CNC模式。
+
+h3. 4.6 PS_DisableCNCMode
+
+* 该方法终止CNC模式。
+
+h2. 5. Gas Control
+
+[[Serial Interface Part3 - Communication with Gas Control|Serial Interface Part3 - 与气体箱之间的通信]]
+
+h3. 5.1 PGC Device
+
+* 属性 *PGC_Device* 定义等离子气体箱PGC的设备号。
+
+|_. Property  |_. Variable     |_. Read |_. Write |
+| PGC_Device  | unsigned char  | x      | x       |
+
+h3. 5.2 PGC_ReadVersion
+
+*@PGC_ReadVersion@*
+* 该方法从PGC中获取（query）关于设备的信息，可以读到下表中诸如“PGC_RV_..”的属性值。
+* 该方法在任何一次与PGC发生进一步通信之前都必须被调用一次。
+* 属性"PGC_RV_Version"间接值。低字节是次版本号，高字节是主版本号。例如，0x0107 = "1.07"
+
+|_. Property            |_. Variable     |_. Read |_. Write |
+| PGC_RV_Equipment      | unsigned short | x      |         |
+| PGC_RV_EquipmentStr   | string         | x      |         |
+| PGC_RV_Version        | unsigned short | x      |         |
+| PGC_RV_VersionStr     | string         | x      |         |
+| PGC_RV_CompileDateStr | string         | x      |         |
+
+h3. 5.3 PGC ReadParameters
+
+*@PGC_ReadParameters@*
+* 该方法读取PGC的参数，可以获得下表中诸如'PGC_RP_..'的属性值。
+
+|_. Property                    |_. Variable     |_. Read |_. Write |
+| PGC_RP_GasCodeSetValue        | unsigned short | x      |         |
+| PGC_RP_PG1SetValue            | unsigned short | x      |         |
+| PGC_RP_PG2SetValue            | unsigned short | x      |         |
+| PGC_RP_PG3Setvalue            | unsigned short | x      |         |
+| PGC_RP_WG1SetValue            | unsigned short | x      |         |
+| PGC_RP_WG2SetValue            | unsigned short | x      |         |
+| PGC_RP_SpecialCodeSetValue    | unsigned short | x      |         |
+| PGC_RP_CuttingCurrentSetValue | unsigned short | x      |         |
+| PGC_RP_PressureSetValue       | unsigned short | x      |         |
+| PGC_RP_Condition              | unsigned short | x      |         |
+| PGC_RP_ConditionStr           | string         | x      |         |
+| PGC_RP_Error                  | unsigned short | x      |         |
+| PGC_RP_ErrorStr               | string         | x      |         |
+
+h3. 5.4 PGC_TransmitCommand
+
+*@PGC_TransmitCommand@*
+* 该方法可以将等离子气体箱PGC的参数用命令'PGC_TC_..'的形式传递给等离子气体箱PGC。
+* 在执行完PGC_TransmitCommand方法之后，可以读出属性值PGC_TC_Error和PGC_TC_ErrorStr。
+
+|_. Property                 |_. Variable     |_. Read |_. Write |
+| PGC_TC_Error               | unsigned char  | x      |         |
+| PGC_TC_ErrorStr            | string         | x      |         |
+| PGC_TC_GasCodeSetValue     | unsigned short | x      | x       |
+| PGC_TC_PG1SetValue         | unsigned short | x      | x       |
+| PGC_TC_PG2SetValue         | unsigned short | x      | x       |
+| PGC_TC_PG3SetValue         | unsigned short | x      | x       |
+| PGC_TC_WG1SetValue         | unsigned short | x      | x       |
+| PGC_TC_WG2SetValue         | unsigned short | x      | x       |
+| PGC_TC_SpecialCodeSetValue | unsigned short | x      | x       |
+| PGC_TC_CurrentSetValue     | unsigned short | x      | x       |
+| PGC_TC_PressureSetValue    | unsigned short | x      | x       |
+
+h3. 5.5. PGC Logbook
+
+PGC有一个内部的日志文件，按其发生时间的年代顺序记载了错误和事件。
+
+# PGC_ReadLogbook()
+该方法将下载PGC的Logbook。
+# PGC_RL_LogbookAsText
+该属性返回完整的日志书Logbook，作为文本通知。
+# PGC_RL_LoadFromFile(Filename)
+该方法装载一个日志文件。
+# PGC_RL_SaveToFile(Filename)
+该方法保存一个日志文件。
+
+h2. 6. Height Control
+
+该章节描述和调高器Height Control的通信。更多信息请见文档“PCS 2100 CUTBUS”。
+
+h3. 6.1. HC Device
+
+* 属性 *HC_Device* 定义调高器HC的设备号。
+
+|_. Property |_. Variable    |_. Read |_. Write |
+| HC_Device  | unsigned char | x      | x       |
+
+h3. 6.2. HC_ReadVersion
+
+*@HC_ReadVersion@*
+* 该方法从HC中获取（query）关于设备的信息，可以读到下表中诸如“HC_RV_..”的属性值。
+* 该方法在任何一次与HC发生进一步通信之前都必须被调用一次。
+
+|_. Property         |_. Variable     |_. Read |_. Write |
+| HC_RV_Equipment    | unsigned short | x      |         |
+| HC_RV_EquipmentStr | string         | x      |         |
+| HC_RV_Version      | unsigned short | x      |         |
+| HC_RV_VersionStr   | string         | x      |         |
+
+h3. 6.3. HC_ReadParameters
+
+*@HC_ReadParameters@*
+* 该方法读取调高器HC的参数，可以获得下表中诸如'HC_RP_..'的属性值。
+
+|_. Property                   |_. Variable     |_. Read |_. Write |
+| HC_RP_ModeSelection          | unsigned char  | x      | x       |
+| HC_RP_ModeSelectionStr       | string         | x      | x       |
+| HC_RP_NoOfCut                | unsigned char  | x      | x       |
+| HC_RP_TorchHeightSetPoint    | unsigned short | x      | x       |
+| HC_RP_TorchHeightSetPointStr | string         | x      | x       |
+| HC_RP_PierceHeightStr        | string         | x      | x       |
+| HC_RP_PierceDelay            | unsigned char  | x      | x       |
+| HC_RP_PierceDelayStr         | string         | x      | x       |
+| HC_RP_ControlDelay           | unsigned char  | x      | x       |
+| HC_RP_ControlDelayStr        | string         | x      | x       |
+| HC_RP_RetractPosition        | unsigned char  | x      | x       |
+| HC_RP_RetractPositionStr     | string         | x      | x       |
+| HC_RP_RetractMode            | unsigned char  | x      | x       |
+| HC_RP_RetractModeStr         | string         | x      | x       |
+| HC_RP_NoOfCurrentCut         | unsigned char  | x      | x       |
+| HC_RP_ElevationHeight        | unsigned char  | x      | x       |
+| HC_RP_ElevationHeightStr     | string         | x      | x       |
+| HC_RP_Dynamic                | unsigned char  | x      | x       |
+| HC_RP_DynamicStr             | string         | x      | x       |
+| HC_RP_SpeedOfTorchUpDown     | unsigned char  | x      | x       |
+| HC_RP_SpeedOfInitialHeight   | unsigned char  | x      | x       |
+| HC_RP_SpeedOfIgnitionHeight  | unsigned char  | x      | x       |
+| HC_RP_UpperThreshold         | unsigned char  | x      | x       |
+| HC_RP_StatusRegister         | unsigned char  | x      | x       |
+| HC_RP_StatusRegsiterStr      | string         | x      | x       |
+| HC_RP_ErrorRegister          | unsigned char  | x      | x       |
+| HC_RP_ErrorRegisterStr       | string         | x      | x       |
+| HC_RP_PierceHeight           | unsigned char  | x      | x       |
+
+h3. 6.4. HC_ReadShortParameters
+
+* 该方法读取HC的参数，可以获得属性值"HC_RP_TorchHeightSetPoint", "HC_RP_StatusRegister, "HC_RP_ErrorRegister"。
+
+h3. 6.5. HC_TransmitCommand
+
+*@HC_TransmitCommand@*
+* 调高器的参数可以通过诸如“HC_TC_..”的属性值来调节。这些参数通过该方法传递给调高器HC。
+* 使用HC_TransmitCommand方法时，调高器HC被设置成CNC模式。
+
+|_. Property                  |_. Variable     |_. Read |_. Write |
+| HC_TC_ModeSelection         | unsigned short | x      | x       |
+| HC_TC_ModeSelectionStr      | string         | x      | x       |
+| HC_TC_NoOfCut               | unsigned short | x      | x       |
+| HC_TC_TorchHeighSetPoint    | unsigned short | x      | x       |
+| HC_TC_TorchHeighSetPointStr | string         | x      |         |
+| HC_TC_PierceHeight          | unsigned short | x      | x       |
+| HC_TC_PierceHeightStr       | string         | x      |         |
+| HC_TC_PierceDelay           | unsigned short | x      | x       |
+| HC_TC_PierceDelayStr        | string         | x      |         |
+| HC_TC_ControlDelay          | unsigned short | x      | x       |
+| HC_TC_ControlDelayStr       | string         | x      |         |
+| HC_TC_RetractPosition       | unsigned short | x      | x       |
+| HC_TC_RetractPositionStr    | string         | x      |         |
+| HC_TC_RetractMode           | unsigned short | x      | x       |
+| HC_TC_RetractModeStr        | string         | x      |         |
+| HC_TC_ElevationHeight       | unsigned short | x      | x       |
+| HC_TC_ElevationHeightStr    | string         | x      |         |
+| HC_TC_Dynamic               | unsigned short | x      | x       |
+| HC_TC_DynamicStr            | string         | x      |         |
+| HC_TC_SpeedOfTorchUpDown    | unsigned short | x      | x       |
+| HC_TC_SpeedOfInitialHeight  | unsigned short | x      | x       |
+| HC_TC_SpeedOfIgnitionHeight | unsigned short | x      | x       |
+| HC_TC_UpperThreshold        | unsigned short | x      | x       |
+| HC_TC_DigitalSignals        | unsigned short | x      | x       |
+| HC_TC_DigitalSignalsStr     | string         | x      |         |
+
+h3. 6.6. HC_TransmitShortCommand
+
+*@HC_TransmitShortCommand@*
+* 该方法仅仅能传递给调高器HC参数“HC_TC_ModeSelection”和“HC_TC_CommandRegister”。
+* 使用HC_TransmitShortCommand方法时，调高器HC被设置成CNC模式。
+
+h3. 6.7. HC_DisableCNCMode
+
+* 该方法终止CNC模式。
+
+h2. 7. KHC 4 Height Control
+
+该章节描述和调高器KHC 4（Height Control）的通信。更多信息请见文档“IHT Cutbus C1000 -M 4000 PCS”。
+
+h3. 7.1. KHC4_Device
+
+* 属性 *KHC4_Device* 定义调高器 KHC 4的设备号。
+
+|_. Property |_. Variable    |_. Read |_. Write |
+| KHC4_Device| unsigned char | x      | x       |
+
+h3. 7.2. KHC4_ReadVersion
+
+*@KHC4_ReadVersion@*
+* 该方法从HC中获取（query）关于设备的信息，可以读到下表中诸如“KHC4_RV_..”的属性值。
+* 该方法在任何一次与KHC 4发生进一步通信之前都必须被调用一次。
+
+|_. Property           |_. Variable     |_. Read |_. Write |
+| KHC4_RV_Equipment    | unsigned short | x      |         |
+| KHC4_RV_EquipmentStr | string         | x      |         |
+| KHC4_RV_Version      | unsigned short | x      |         |
+| KHC4_RV_VersionStr   | string         | x      |         |
+
+h3. 7.3. KHC4_ReadParameters
+
+*@KHC4_ReadParameters@*
+* 该方法读取调高器KHC 4的参数，可以获得下表中诸如“KHC4_RP_..”的属性值。
+
+|_. Property                    |_. Variable     |_. Read |_. Write |
+| KHC4_RP_CuttingMode           | unsigned char  | x      |         |
+| KHC4_RP_CuttingModeStr        | string         | x      |         |
+| KHC4_RP_CuttingModeUnitStr    | string         | x      |         |
+| KHC4_RP_CuttingHeight         | unsigned short | x      |         |
+| KHC4_RP_CuttingHeightStr      | string         | x      |         |
+| KHC4_RP_IgnitionHeight        | unsigned short | x      |         |
+| KHC4_RP_IgnitionHeightStr     | string         | x      |         |
+| KHC4_RP_PierceHeight          | unsigned short | x      |         |
+| KHC4_RP_PierceHeightStr       | string         | x      |         |
+| KHC4_RP_ElevationHeight       | unsigned short | x      |         |
+| KHC4_RP_ElevationHeightStr    | string         | x      |         |
+| KHC4_RP_RetractPosition       | unsigned short | x      |         |
+| KHC4_RP_RetractPositionStr    | string         | x      |         |
+| KHC4_RP_PierceDelay           | unsigned char  | x      |         |
+| KHC4_RP_PierceDelayStr        | string         | x      |         |
+| KHC4_RP_GasPreflow            | unsigned char  | x      |         |
+| KHC4_RP_GasPreflowStr         | string         | x      |         |
+| KHC4_RP_ControlDelay          | unsigned char  | x      |         |
+| KHC4_RP_ControlDelayStr       | string         | x      |         |
+| KHC4_RP_KerfDetection         | unsigned char  | x      |         |
+| KHC4_RP_KerfDetectionStr      | string         | x      |         |
+| KHC4_RP_Dynamic               | unsigned char  | x      |         |
+| KHC4_RP_DynamicStr            | string         | x      |         |
+| KHC4_RP_3D_CollisionSensor    | unsigned char  | x      |         |
+| KHC4_RP_3D_CollisionSensorStr | string         | x      |         |
+| KHC4_RP_Commands              | unsigned char  | x      |         |
+| KHC4_RP_CommandsStr           | string         | x      |         |
+
+h3. 7.4. KHC4_ReadShortParameters
+
+*@KHC4_ReadShortParameters@*
+* 该方法读取KHC 4的参数，可以获得下表中诸如“KHC4_RSP_..”的属性值。
+
+|_. Property                 |_. Variable     |_. Read |_. Write |
+| KHC4_RSP_CuttingHeight     | unsigned short | x      |         |
+| KHC4_RSP_CuttingHeightStr  | string         | x      |         |
+| KHC4_RSP_StatusRegister    | unsigned char  | x      |         |
+| KHC4_RSP_StatusRegisterStr | string         | x      |         |
+| KHC4_RSP_ErrorRegister     | unsigned char  | x      |         |
+| KHC4_RSP_ErrorRegisterStr  | string         | x      |         |
+
+h3. 7.5. KHC4_ReadShortCommand
+
+*@KHC4_ReadShortCommand@*
+* 该方法读取KHC 4的命令，可以获得下表中诸如“KHC4_RSC_..”的属性值。
+
+|_. Property                           |_. Variable     |_. Read |_. Write |
+| KHC4_RSC_CuttingMode                 | unsigned char  | x      |         |
+| KHC4_RSC_CuttingModeStr              | string         | x      |         |
+| KHC4_RSC_CuttingModeUnitStr          | string         | x      |         |
+| KHC4_RSC_CuttingHeight               | unsigned short | x      |         |
+| KHC4_RSC_CuttingHeightStr            | string         | x      |         |
+| KHC4_RSC_CuttingHeightActualValue    | unsigned short | x      |         |
+| KHC4_RSC_CuttingHeightActualValueStr | string         | x      |         |
+| KHC4_RSC_StatusRegister              | unsigned short | x      |         |
+| KHC4_RSC_StatusRegisterStr           | string         | x      |         |
+| KHC4_RSC_ErrorRegister               | unsigned short | x      |         |
+| KHC4_RSC_ErrorRegisterStr            | string         | x      |         |
+
+h3. 7.6. KHC4_TransmitCommand
+
+*@KHC4_TransmitCommand@*
+* 调高器KHC 4的参数可以通过诸如“KHC4_TC_..”的属性值来调节。这些命令参数通过该方法传递给调高器KHC 4。
+* 使用该方法时，调高器KHC 4被设置成CNC模式。 
+
+|_. Property                    |_. Variable     |_. Read |_. Write |
+| KHC4_TC_CuttingMode           | unsigned char  | x      | x       |
+| KHC4_TC_CuttingModeStr        | string         | x      | x       |
+| KHC4_TC_CuttingHeight         | unsigned short | x      | x       |
+| KHC4_TC_CuttingHeightStr      | string         | x      | x       |
+| KHC4_TC_IgnitionHeight        | unsigned short | x      | x       |
+| KHC4_TC_IgnitionHeightStr     | string         | x      | x       |
+| KHC4_TC_PierceHeigh           | unsigned short | x      | x       |
+| KHC4_TC_PierceHeighStr        | string         | x      | x       |
+| KHC4_TC_ElevationHeight       | unsigned short | x      | x       |
+| KHC4_TC_ElevationHeightStr    | string         | x      | x       |
+| KHC4_TC_RetractPosition       | unsigned short | x      | x       |
+| KHC4_TC_RetractPositionStr    | string         | x      | x       |
+| KHC4_TC_PierceDelay           | unsigned char  | x      | x       |
+| KHC4_TC_PierceDelayStr        | string         | x      | x       |
+| KHC4_TC_GasPreflow            | unsigned char  | x      | x       |
+| KHC4_TC_GasPreflowStr         | string         | x      | x       |
+| KHC4_TC_ControlDelay          | unsigned char  | x G    | x       |
+| KHC4_TC_ControlDelayStr       | string         | x      | x       |
+| KHC4_TC_KerfDetection         | unsigned char  | x      | x       |
+| KHC4_TC_KerfDetectionStr      | string         | x      | x       |
+| KHC4_TC_Dynamic               | unsigned char  | x      | x       |
+| KHC4_TC_DynamicStr            | string         | x      | x       |
+| KHC4_TC_3D_CollisionSensor    | unsigned char  | x      | x       |
+| KHC4_TC_3D_CollisionSensorStr | string         | x      | x       |
+| KHC4_TC_Commands              | unsigned short | x      | x       |
+| KHC4_TC_CommandsStr           | string         | x      | x       |
+
+h3. 7.7. KHC4_TransmitShortCommand
+
+*@KHC4_TransmitShortCommand@*
+* 调高器KHC 4的参数可以通过诸如“KHC4_TSC_..”的属性值来调节。这些命令参数通过该方法传递给调高器KHC 4。
+* 使用该方法时，调高器KHC 4被设置成CNC模式。 
+
+|_. Property             |_. Variable     |_. Read |_. Write |
+| KHC4_TSC_CuttingHeight | unsigned short | x      | x       |
+| KHC4_TSC_Commands      | unsigned char  | x      | x       |
+
+h3. 7.8. KHC4_DisableCNCMode
+
+* 该方法终止CNC模式。
+
+h2. 8. ATChanger
+
+该章节描述和等离子割枪转换器PTC（ATChanger）之间的通信。
+[[Serial Interface Part4 - Communication with External Devices|Serial Interface Part4 - 与外部设备（ATChanger、Cooling）之间的通信]]
+
+h3. 8.1. PTC_Device和PTC_SubDevice
+
+* 属性值“PTC_Device”定义了设备号。
+* 属性值“PTC_SubDevice”定义了PTC的子设备号.
+
+|_. Property    |_. Variable    |_. Read |_. Write |
+| PTC_Device    | unsigned char | x      | x       |
+| PTC_SubDevice | unsigned char | x      | x       |
+
+h3. 8.2. PTC_ReadVersion
+
+*@PTC_ReadVersion@*
+* 该方法从PS中获取（query）关于设备的信息，可以读到下表中诸如“PTC_RV_..”的属性值。
+* 该方法在任何一次与PTC发生进一步通信之前都必须被调用一次。
+
+|_. Property          |_. Variable     |_. Read |_. Write |
+| PTC_RV_Equipment    | unsigned short | x      |         |
+| PTC_RV_EquipmentStr | string         | x      |         |
+| PTC_RV_Version      | unsigned short | x      |         |
+| PTC_RV_VersionStr   | string         | x      |         |
+| PTC_RV_Error        | unsigned char  | x      |         |
+| PTC_RV_ErrorStr     | string         | x      |         |
+
+h3. 8.3. PTC_ReadParameters
+
+*@PTC_ReadParameters@*
+* 该方法读取PTC的参数，可以获得下表中诸如“PTC_RP_..”的属性值。
+
+|_. Property       |_. Variable     |_. Read |_. Write |
+| PTC_RP_Status    | unsigned char  | x      |         |
+| PTC_RP_StatusStr | string         | x      |         |
+| PTC_RP_Error     | unsigned char  | x      |         |
+| PTC_RP_ErrorStr  | string         | x      |         |
+
+h3. 8.4. PTC_TransmitCommand
+
+*@PTC_TransmitCommand@*
+* PTC的参数可以通过诸如“PTC_TC_..”的属性值来调节。这些命令参数通过该方法传递给PTC。
+
+|_. Property              |_. Variable     |_. Read |_. Write |
+| PTC_TC_Command          | unsigned char  | x      | x       |
+| PTC_TC_RemovalPosition  | unsigned char  | x      | x       |
+| PTC_TC_StoragePosition  | unsigned char  | x      | x       |
+| PTC_TC_Status           | unsigned char  | x      |         |
+| PTC_TC_StatusStr        | string         | x      |         |
+| PTC_TC_Error            | unsigned char  | x      |         |
+| PTC_TC_ErrorStr         | string         | x      |         |
+| PTC_TC_ExchangePosition | unsigned char  | x      |         |
+
+h2. 9. 高级功能--Advance Functionality
+
+h3. 9.1. CheckForChanges
+
+* 从最后一次传输开始，调用方法“..._TC_CHG_CheckForChanges”和“..._TC_CHG_ClearChanges” 用来检查所有的参数值。
+* 如果有一个参数发生改变，方法“..._TC_CHG_CheckForChanges”的返回值是“true”。 
+* 方法“..._TC_CHG_ClearChanges”将每一个参数设置成出厂默认值。
