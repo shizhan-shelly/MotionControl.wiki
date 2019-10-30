@@ -1,0 +1,34 @@
+
+h1. 1. Kjellberg Plasma Power Source Serial Interface Protocol
+
+h2. 1.1 Communication guidlines
+
+[[Serial Interface kPSP Communication guidlines|Kjellberg串口通信]]
+
+h2. 1.2 Communication Structures
+
+[[Serial Interface kPSP Communication Structures|Kjellberg串口通信结构分析]]
+
+h2. 1.3 kAPI
+
+[[Serial Interface kPSP kAPI|Kjellberg串口kAPI分析]]
+
+h2. 1.4 Serial Interface Communication Protocol
+
+[[Serial Interface Communication Protocol Analysis|Kjellberg不同设备之间的串口通信协议分析]]
+
+h1. 2. KjellBus-API Analysis
+
+* The KjellBus-API provides an alternative way for third party applications to query parameters from and send commands to a Kjellberg Finsterwalde plasma cutting complex. 
+* The implementation of the KjellBus-API requires only basic programming skills. More important is to have an overview about the whole plasma cutting process, including cabling and signal flow of the maschines.
+
+h2. 2.1 Hardware Requirements
+
+* An free RS232 port (an USB to RS232 converter is sufficient)  + an RS232 to RS485 or an direct  USB-to-RS485 converter. To avoid any future problems or any hardware damage, the converter box should have an isolation in the signal path.
+* The target system must have at least one free RS232 or USB host interface.
+* 2xRS232 to RS485 converter box (article number .36.033.705) or 1xRS232 and 1xUSB to RS485 converter box (article number .36.033.705)
+* Power supply for converter box (article number: .11.420.001.901)
+
+h2. 2.2 IKjellBus Analysis
+
+[[KjellBus Communication Protocol Data Structure Analysis|IKjellBus通信协议数据结构分析]]
