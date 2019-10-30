@@ -35,13 +35,13 @@ Table 1: Protocol frame
 | ETX            |                           0x03         |\2. end of a Kjellberg-Protocol                        |
 |/2. CRC-8 resp. |/2. unsigned char8 resp. |/2.           |/2. CRC-8 at:  | HiFocus 100 : until Version 1.17      |
 |                                                                           HiFocus 160i: until Version 1.03      |
-|/5. CRC-16      |/5. unsigned short16     | Low Byte     |/5. CRC-16 at: | HiFocus 100 : from Version 1.18       | 
-                                           |/4. High Byte                 | HiFocus 130 all                       |
-|                                                                           HiFocus 160i: from Version 1.04       |
-|                                                                           HiFocus 280i, 360i, 440i, all         |
-|                                                                           PGC and new developments              |
+|/5. CRC-16      |/5. unsigned short16     | Low Byte     |/5. CRC-16 at: | HiFocus 100 : from Version 1.18       |
+|/4. High Byte                 |/4. HiFocus 130 all                    |
+|                                                                         | HiFocus 160i: from Version 1.04       |
+|                                                                         | HiFocus 280i, 360i, 440i, all         |
+|                                                                         | PGC and new developments              |
 
-|_.protocol frame                |_. use                |
+|_.protocol frame               |_. use                |
 | 0x10, 0x02 / …. / 0x10 , 0x03 | Kjellberg protocol 1 |
 | 0x10, 0x04 / …. / 0x10 , 0x05 | IHT protocol         |
 | 0x10, 0x06 / …. / 0x10 , 0x07 | protocol reserve 1   |
