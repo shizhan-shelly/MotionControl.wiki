@@ -1,0 +1,223 @@
+h1=. Serial Interface Part1 - General Instructions
+
+{{TOC}}
+
+h2. 1. Instruction
+
+* 等离子切割系统中不同设备组件之间的通信。这些设备包括：切割数控系统（CNC）、等离子电源（PowerSource）、气体箱（GasControl）、调高器（HC）、扩展设备（ATChanger、Colling）等。
+* 凯尔贝等离子电源产品各个组件之间的通信通过串口（RS232或者RS485）来实现的，并遵循凯尔贝的通信协议标准。
+* 串口传输按字节: 数据位 8 bit / 偶校验 /停止位 1 bit / 波特率9600 Baud.
+* 按照主从原理实现通信。一般来说，CNC主机是主，凯尔贝设备（Power Source、Gas Control）是从。
+* 通信的案例:
+** CNC主机 -》气体箱
+** CNC主机 -》等离子电源
+** CNC主机 -》气体箱、等离子电源
+** CNC主机 -》扩展设备
+** 气体箱 -》等离子电源 （特殊案例）
+* 通信要素：请求question（主）、命令Command（主）、应答answer（从）。
+** 请求、命令、应答都是由Protocol Number来识别。
+** 主站在发出请求之后，都会收到一个应答信息以此来验证串口连接。如果主站没有接收一个返回应答（return protocol），数据传输通道可能就被干扰断开了。 (CRC校验错误、布线错误、断开连接、设备地址错误).
+** 允许主站只发送一个请求question或一个命令Command。等待一段时间（比从站的应答时间response time长一点）之后，允许主站发送下一个消息。
+
+h2. 2. Protocol frame
+
+* 消息被组包成数据帧。一个Kjellberg的Protocol frame以0x10, 0x02开始编码，以0x10,0x03结束。因为编码0x10代表一个控制字符，所以消息中所有的0x10必须成对出现。After the receipt to be lead back to a number.
+* 作为验证的目的，消息的末尾会加上一个字节的CRC-8，或者，两个字节的CRC-16。
+* 最简单的消息是请求question。question的内容就是一个protocol number。如果消息是一个命令command或者一个应答answer的话，将会在 protocol number的后面加上一个相对应的命令序号（command sequence）。如果一个数据元素由多字节组成（short/long），将先传递低字节。 
+
+Table 1: Protocol frame 
+|_.Data element  |_.Format                 |_.Value       |\2=. Explanation                                       |
+| DLE            |/5. unsigned char8       | 0x10         |\2. control character                                  |
+| STX            |                           0x02         |\2. begin of a Kjellberg-Protocol                      |
+| protocol No.   |                                        |\2. Identifies the question, the command or the answer |
+| DLE            |                           0x10         |\2. control character                                  |
+| ETX            |                           0x03         |\2. end of a Kjellberg-Protocol                        |
+|/2. CRC-8 resp. |/2. unsigned char8 resp. |/2.           |/2. CRC-8 at:  | HiFocus 100 : until Version 1.17      |
+|                                                                           HiFocus 160i: until Version 1.03      |
+|/5. CRC-16      |/5. unsigned short16     | Low Byte     |/5. CRC-16 at: | HiFocus 100 : from Version 1.18       | 
+                                           |/4. High Byte                 | HiFocus 130 all                       |
+|                                                                           HiFocus 160i: from Version 1.04       |
+|                                                                           HiFocus 280i, 360i, 440i, all         |
+|                                                                           PGC and new developments              |
+
+|_.protocol frame                |_. use                |
+| 0x10, 0x02 / …. / 0x10 , 0x03 | Kjellberg protocol 1 |
+| 0x10, 0x04 / …. / 0x10 , 0x05 | IHT protocol         |
+| 0x10, 0x06 / …. / 0x10 , 0x07 | protocol reserve 1   |
+| 0x10, 0x08 / …. / 0x10 , 0x09 | protocol reserve 2   |
+
+h2. 3. Protocol number
+
+h3. 3.1 请求和命令的Protocol number
+
+* First Half byte: 
+** 0 to 8 : 代表请求question
+** 9 to F : 代表命令command
+
+* Second Half byte: 
+** 1      : 标准设备
+** 2 to 4 : 连接在同一总线上的其他同类设备
+
+h3. 3.2 应答的Protocol number
+
+* 从站会对主站的每一个请求和命令做出应答。
+** First Half byte of the answer = First half byte of the question resp. of the command
+** Second Half byte of the answer = Negation of the second half byte of the question resp. of the command
+
+Table 2: protocol numbers of the 1. /2./3./4. Power Source and of the 1. /2./3./4. Gas Control
+|_.Type |_.Protocol- no.question or command of the 1. /2. /3. /4. unit |_.explanation |_.Protocol-no. answer of the 1. /2. /3. /4. unit. |
+|/9.question | 0x01/ 0x02/ 0x03/ 0x04                                 | Question about unit and version of 1./ 2./ 3./ 4. Power Source | 0x0E/ 0x0D/ 0x0C/ 0x0B                         |
+|              0x11/ 0x12/ 0x13/ 0x14                                 | Question about unit and version of 1./ 2./ 3./ 4. Gas Control  | 0x1E/ 0x1D/ 0x1C/ 0x1B                         |
+|              0x21/ 0x22/ 0x23/ 0x24                                 | Question about parameters of 1./ 2./ 3./ 4. Power Source       | 0x2E/ 0x2D/ 0x2C/ 0x2B                         |
+|              0x31/ 0x32/ 0x33/ 0x34                                 | Question about parameters of 1./ 2./ 3./ 4. Gas Control        | 0x3E/ 0x3D/ 0x3C/ 0x3B                         |
+|              0x41/ 0x42/ 0x43/ 0x44                                 | Reserved                                                       | 0x4E/ 0x4D/ 0x4C/ 0x4B                         |
+|              0x51/ 0x52/ 0x53/ 0x54                                 | Communication with external devices [part 4]                   | 0x5E/ 0x5D/ 0x5C/ 0x5B                         |
+|              0x61/ 0x62/ 0x63/ 0x64                                 | Free                                                           | 0x6E/ 0x6D/ 0x6C/ 0x6B                         |
+|              0x71/ 0x72/ 0x73/ 0x74                                 | reserved                                                       | 0x7E/ 0x7D/ 0x7C/ 0x7B                         |
+|              0x81/ 0x82/ 0x83/ 0x84                                 | reserved                                                       | 0x8E/ 0x8D/ 0x8C/ 0x8B                         |
+|/7.command  | 0x91/ 0x92/ 0x93/ 0x94                                 | finish of serial control of the 1./ 2./ 3./ 4. Power Source [part2] | 0x9E/ 0x9D/ 0x9C/ 0x9B                    |
+|              0xA1/ 0xA2/ 0xA3/ 0xA4                                 | Begin of serial control and of transmission of the parameters to the 1./ 2./ 3./ 4. Power Source (long command) [part 2] | 0xAE/ 0xAD/ 0xAC/ 0xAB |
+|              0xB1/ 0xB2/ 0xB3/ 0xB4                                 | Transmission of the parameters to 1./ 2./ 3./ 4. Gas Control   | 0xBE/ 0xBD/ 0xBC/ 0xBB                         |
+|              0xC1/ 0xC2/ 0xC3/ 0xC4                                 | reserved                                                       | 0xCE/ 0xCD/ 0xCC/ 0xCB                         |
+|              0xD1/ 0xD2/ 0xD3/ 0xD4                                 | reserved                                                       | 0xDE/ 0xDD/ 0xDC/ 0xDB                         |
+|              0xE1/ 0xE2/ 0xE3/ 0xE4                                 | Begin of serial control and transmission of the parameters to 1./ 2./ 3./ 4. Power Source (short command) [part 2]
+| 0xEE/ 0xED/ 0xEC/ 0xEB|
+|              0xF1/ 0xF2/ 0xF3/ 0xF4                                 | free                                                           | 0xFE/ 0xFD/ 0xFC/ 0xFB                         |
+
+h2. 4. CRC-value
+
+h3. 4.1 CRC的计算范围
+
+|1st Byte | 2nd Byte     | 3rd Byte | 4th Byte | 5th Byte | ... |        |       |          |           |
+|\2. Start| Protocol No. |\3. information                       |\2. end         |\2. CRC-value         |
+| 0x10    | 0x02         |          |          |          | ... | 0x10   | 0x03  | low-Byte | high-Byte |
+
+计算范围从第三个字节的Protocol No.开始到end结束。
+
+h3. 4.2 CRC-8-value
+
+8位的CRC值（unsigned char)用于和以下等离子电源的通信：
+- HiFocus 100 until Version 1.17
+- HiFocus 160i until Version 1.03
+8位的CRC值是将以上消息从协议号（第3个字节）到包括end的字节通过一个“EXCLUSIVE OR”运算计算出来的。
+
+h3. 4.3 CRC-16-value
+
+16位的CRC值（unsigned short 16)用于和以下设备的通信：
+- HiFocus 100, 130 from Version 1.18
+- HiFocus 160i from Version 1.04
+- HiFocus 280i, 360i, 440i
+- PGC以及新设备
+
+根据标准“ISO/ IEC 13239 ”定义的多项式，将以上消息中所包含的从 protocol number的第三个字节到end标记的字节内容计算出一个16位的CRC校验值。
+最后，再将这个16位CRC校验值的补码计算出来，并且作为低字节首先被传递。
+以下函数是计算16位CRC校验的例子（C语言）: 
+<pre>
+# define POLYNOMIAL 0x8408 /*ISO_IEC 13239*/
+unsigned int current_crc_value = 0xFFFF; /*start value*/
+unsigned int CRC16 (unsigned char BYTE, unsigned int current_crc_value)
+{
+  unsigned char i;
+  current_crc_value = current_crc_value ^ (unsigned char) BYTE;
+  for (i=0; i<8; i++)
+  {
+    if (current_crc_value & 0x0001)
+    {
+      current_crc_value = (current_crc_value >> 1 ) ^ POLYNOMIAL;
+    }
+    else
+    {
+      current_crc_value = (current_crc_value >> 1 );
+    }
+  }
+  return (current_crc_value);
+}
+/* 计算完该消息的16位CRC校验码之后, 包括结束end字节，将生成16位CRC校验码的一个补码。*/
+ current_crc_value = ~ current_crc_value; /*生成补码*/
+/* 在生成一个16位CRC校验码的补码之后，它将作为低字节先被发送。 */ 
+</pre>
+
+h2. 5. Connectors
+
+h3. 5.1 气体箱PGC和等离子电源PGV的供电接口 (4针脚, Wieland)
+
+等离子电源PGV提供电压给气体控制箱PGC。
+
+|_.Pin |_.Connection |
+| 1    | +24V DC     |
+| 2    | Ground      |
+
+h3. 5.2 串口RS232的接口 (9针脚, SUB-D)
+
+串口RS232用在CNC主控设备、等离子电源和等离子气体箱中，在微控制器与总线转换器RS232 / RS485之间。
+
+|_.Pin    |_.Connection |
+| 1       | DCD         |
+| 2       | RxD         |
+| 3       | TxD         |
+| 4       | DTR         |
+| 5       | GND         |
+| 6       | DSR         |
+| 7       | RTS         |
+| 8       | CTS         |
+| 9       |             |
+| housing | shield      |
+
+!SUB-D-9-pol-male.png! !SUB-D-9-pol-female.png!
+
+h3. 5.3 RS485串行接口(9针脚, SUB-D) (请见第6章节)
+
+CNC主控设备、等离子电源和气体控制箱通过串行RS485总线进行通信。
+在等离子电源内部，气体控制箱PGC的RS232信号将通过潜在的分离总线转换器RS232/RS485转换为RS485总线。
+以前的等离子电源没有为总线转换器RS232/RS485提供自己的电源。 在这种情况下，CNC主控系统必须通过RS485总线向等离子电源和气体控制箱中的总线转换器提供电源电压。现在的等离子电源为RS232/RS485总线转换器提供自己的电源。 它还提供给了气体控制箱PGC的总线转换器。
+
+|_.Pin    |_.Connection         |
+| 1       |                     |
+| 2       | + 24V DC bus supply |
+| 6       | GND bus supply      |
+| 8       | data +              |
+| 9       | data -              |
+| housing | shield              |
+
+h2. 6. Circuit schematic of RS485 unit connections--RS485设备连接的电路图
+
+以下章节描述了各个设备组件之间的配置。在规划前请咨询kjellberg。
+
+h3. 6.1 CNC主控设备和气体箱PGC之间的连接
+
+从CNC主控设备只有CNC气体参数才可以传递给气体箱PGC（详情请见Serial Interface Part3 - 与气体箱之间的通信）。等离子电源自身可以通过其前面板手动控制，或者也可以通过等离子电源的X102接口控制。CNC提供24V电源给气体箱PGC。
+!connection_of_CNC_and_PGC.png!
+
+h3. 6.2 CNC主控设备--等离子电源--气体箱PGC之间的连接
+
+主控设备CNC将等离子电源的参数传递给等离子电源，将气体参数传递给气体箱PGC（详情请见Serial Interface Part2 - 与等离子电源之间的通信以及Serial Interface Part3 - 与气体箱之间的通信）。The transmission to the PGC only in the same way is possible.
+然而，信号“Cut ON/OFF”仍然从CNC主控设备通过X102接口传递给等离子电源。
+!connection_of_cnc_powersource_gascontroller.png!
+
+h3. 6.3 等离子电源和气体箱PGC之间的连接
+
+气体参数可以在气体箱PGC上被手动调整。气体箱PGC通过RS485总线控制等离子电源的切割电流，使其到达所选的数据设备（详情请见Serial Interface Part2 - 与等离子电源之间的通信）。RS485总线上使用的24V电压由等离子电源提供。
+!connection_of_powersource_and_PGC.png!
+
+h2. 7. Recommendation for using the serial communication
+
+在主控设备和等离子切割组件（等离子电源和气体箱）之间的串口通信必须按照如下操作。
+
+h3. 7.1 Switch on of plasma cutting system
+
+等离子电源在机器面板的第一个主页面可以通过激活一个密钥（key-switch）被打开。如果切换到"I"并且绿色按键被按下，MC操作（控制等离子电源和气体箱）可以获取工作电压。与此同时，该操作还能和主控系统进行通信。
+首先，对于主控系统来说，测试RS485所连接的部件是否存在软件版本是有用的。
+当主控系统发出请求：0x01 --- 0x04 (等离子电源) ，0x11 --- 0x14 (气体箱)
+等离子电源将会给出应答：0x0E --- 0x0B ，气体箱将会给出应答： 0x1E --- 0x1B。
+该应答包含了设备类型和软件版本，相关描述请见Serial Interface Part2 - 与等离子电源之间的通信和Serial Interface Part3 - 与气体箱之间的通信。
+如果没有接收到应答，或者设备型号和软件版本不正确，接下来的通信将不能继续进行。这种情况下必须检查所有设备。
+
+h2. 8. 串口通信的估算时间--Approximately time control of serial communication (date 07/07)
+
+h3. 8.1 和等离子电源的通信（Power Source）
+
+!communication_of_powerssource.png!
+
+h3. 8.2 和气体箱的通信（Gas Control）
+
+!communication_of_gascontrol.png!
